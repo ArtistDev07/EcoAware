@@ -1,0 +1,152 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id                String             @id @default(uuid())
+  email             String             @unique
+  passwordHash      String
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  profile           Profile?
+  assessments       CarbonAssessment[]
+  goals             Goal[]
+  achievements      Achievement[]
+  chatHistory       ChatHistory[]
+  aiRecommendations AIRecommendation[]
+  reports           Report[]
+  userChallenges    UserChallenge[]
+}
+
+model Profile {
+  id                     String   @id @default(uuid())
+  userId                 String   @unique
+  user                   User     @relation(fields: [userId], references: [id])
+  fullName               String
+  ageGroup               String
+  country                String
+  city                   String
+  occupation             String
+  householdSize          Int
+  transportationPreference String
+  dietaryPreference      String
+  xp                     Int      @default(0)
+  level                  Int      @default(1)
+  streak                 Int      @default(0)
+  lastLoginAt            DateTime @default(now())
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+model CarbonAssessment {
+  id              String           @id @default(uuid())
+  userId          String
+  user            User             @relation(fields: [userId], references: [id])
+  totalScore      Float
+  month           Int
+  year            Int
+  activities      CarbonActivity[]
+  recommendations Recommendation[]
+  createdAt       DateTime         @default(now())
+}
+
+model CarbonActivity {
+  id                 String           @id @default(uuid())
+  assessmentId       String
+  assessment         CarbonAssessment @relation(fields: [assessmentId], references: [id])
+  category           String           // e.g., Transportation, Home Energy, Food, Water, Waste
+  emissions          Float            // The calculated emission for this activity
+  activityDetails    String             // Flexible JSON for specific inputs (e.g., {"type": "car", "distance": 20})
+  createdAt          DateTime         @default(now())
+}
+
+model Recommendation {
+  id              String           @id @default(uuid())
+  assessmentId    String
+  assessment      CarbonAssessment @relation(fields: [assessmentId], references: [id])
+  category        String
+  suggestion      String
+  priority        String           // Low, Medium, High, Urgent
+  createdAt       DateTime         @default(now())
+}
+
+model ChatHistory {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  role      String   // 'user' or 'assistant'
+  message   String
+  context   String?    // Any context passed to or returned by the AI
+  createdAt DateTime @default(now())
+}
+
+model AIRecommendation {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  title       String
+  description String
+  impact      String   // e.g. "High", "Medium", "Low"
+  status      String   @default("pending") // 'pending', 'active', 'completed'
+  createdAt   DateTime @default(now())
+}
+
+model Goal {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  title       String
+  description String
+  targetValue Float?
+  currentValue Float?
+  status      String   // Pending, InProgress, Completed
+  deadline    DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Achievement {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  title       String
+  description String
+  badgeUrl    String?
+  awardedAt   DateTime @default(now())
+}
+
+model Challenge {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  type        String   // 'daily' or 'weekly'
+  xpReward    Int
+  createdAt   DateTime @default(now())
+  userChallenges UserChallenge[]
+}
+
+model UserChallenge {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  challengeId String
+  challenge   Challenge @relation(fields: [challengeId], references: [id])
+  completed   Boolean  @default(false)
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+}
+
+model Report {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  reportType  String   // PDF, CSV, JSON
+  reportUrl   String
+  createdAt   DateTime @default(now())
+}
