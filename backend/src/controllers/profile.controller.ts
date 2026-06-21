@@ -37,7 +37,7 @@ export const upsertProfile = async (req: AuthRequest, res: Response): Promise<vo
   try {
     const parsed = profileSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ message: 'Invalid input', errors: parsed.error.errors });
+      res.status(400).json({ message: 'Invalid input', errors: (parsed.error as any).errors || (parsed.error as any).issues || parsed.error });
       return;
     }
 
